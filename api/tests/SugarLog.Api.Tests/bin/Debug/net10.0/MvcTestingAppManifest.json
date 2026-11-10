@@ -1,0 +1,6 @@
+{
+  "SugarLog.Api, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "\/Users\/roriputu\/Documents\/Web-Dev\/sugarlog\/api\/src\/SugarLog.Api",
+  "SugarLog.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "\/Users\/roriputu\/Documents\/Web-Dev\/sugarlog\/api\/src\/SugarLog.Application",
+  "SugarLog.Domain, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "\/Users\/roriputu\/Documents\/Web-Dev\/sugarlog\/api\/src\/SugarLog.Domain",
+  "SugarLog.Infrastructure, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "\/Users\/roriputu\/Documents\/Web-Dev\/sugarlog\/api\/src\/SugarLog.Infrastructure"
+}

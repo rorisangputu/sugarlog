@@ -1,0 +1,12 @@
+/Users/roriputu/Documents/Web-Dev/sugarlog/api/src/SugarLog.Domain/bin/Debug/net10.0/SugarLog.Domain.deps.json
+/Users/roriputu/Documents/Web-Dev/sugarlog/api/src/SugarLog.Domain/bin/Debug/net10.0/SugarLog.Domain.dll
+/Users/roriputu/Documents/Web-Dev/sugarlog/api/src/SugarLog.Domain/bin/Debug/net10.0/SugarLog.Domain.pdb
+/Users/roriputu/Documents/Web-Dev/sugarlog/api/src/SugarLog.Domain/obj/Debug/net10.0/SugarLog.Domain.GeneratedMSBuildEditorConfig.editorconfig
+/Users/roriputu/Documents/Web-Dev/sugarlog/api/src/SugarLog.Domain/obj/Debug/net10.0/SugarLog.Domain.AssemblyInfoInputs.cache
+/Users/roriputu/Documents/Web-Dev/sugarlog/api/src/SugarLog.Domain/obj/Debug/net10.0/SugarLog.Domain.AssemblyInfo.cs
+/Users/roriputu/Documents/Web-Dev/sugarlog/api/src/SugarLog.Domain/obj/Debug/net10.0/SugarLog.Domain.csproj.CoreCompileInputs.cache
+/Users/roriputu/Documents/Web-Dev/sugarlog/api/src/SugarLog.Domain/obj/Debug/net10.0/SugarLog.Domain.sourcelink.json
+/Users/roriputu/Documents/Web-Dev/sugarlog/api/src/SugarLog.Domain/obj/Debug/net10.0/SugarLog.Domain.dll
+/Users/roriputu/Documents/Web-Dev/sugarlog/api/src/SugarLog.Domain/obj/Debug/net10.0/refint/SugarLog.Domain.dll
+/Users/roriputu/Documents/Web-Dev/sugarlog/api/src/SugarLog.Domain/obj/Debug/net10.0/SugarLog.Domain.pdb
+/Users/roriputu/Documents/Web-Dev/sugarlog/api/src/SugarLog.Domain/obj/Debug/net10.0/ref/SugarLog.Domain.dll
