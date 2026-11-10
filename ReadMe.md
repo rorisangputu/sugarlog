@@ -24,6 +24,8 @@ The scaffold and test commands will be documented here as the API and web projec
 
 Project requirements, stakeholder and persona information, the initiation document, and the Sprint 0 plan belong in `docs/`. Architecture decisions are recorded there as the project is set up.
 
+Engineering practices and the current architecture decision drafts are documented in [`docs/engineering-standards.md`](docs/engineering-standards.md) and [`docs/adr/`](docs/adr/).
+
 ## Contributions
 
 Work on a short-lived branch from `main` and keep changes small. Pull requests should identify the requirement or architecture decision they support and the tests that cover the change.
