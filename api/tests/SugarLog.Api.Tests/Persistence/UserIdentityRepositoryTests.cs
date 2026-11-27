@@ -6,6 +6,7 @@ using SugarLog.Infrastructure.Persistence.Repositories.Users;
 
 namespace SugarLog.Api.Tests.Persistence;
 
+[Collection("Database integration tests")]
 public sealed class UserIdentityRepositoryTests
 {
     [Fact]

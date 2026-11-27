@@ -48,6 +48,7 @@ jobs:
       - name: Run API tests
         working-directory: api
         env:
+          ConnectionStrings__SugarLog: postgres://postgres:postgres@localhost:5432/sugarlog_test?sslmode=disable
           ConnectionStrings__SugarLogTest: postgres://postgres:postgres@localhost:5432/sugarlog_test?sslmode=disable
         run: dotnet test SugarLog.sln
 
