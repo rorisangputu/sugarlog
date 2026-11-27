@@ -1,6 +1,6 @@
 # ADR-001: Identity Provider and Tenant Design
 
-- Status: Draft
+- Status: Accepted
 - Date: 2026-11-10
 
 ## Context
@@ -20,3 +20,17 @@ Use Microsoft Entra External ID in a dedicated external tenant for patient and c
 ## Consequences
 
 Phone sign-in is not provided by this web identity flow; phone-based account linking for USSD/SMS is a later release concern. Identity processing geography must be disclosed and reviewed. Confirm tenant location, current sign-in capabilities, pricing, and the free tier before creating the tenant. Update FR-001 and related residency notes after the product decision is validated.
+
+## Decision
+
+Use Microsoft Entra External ID in a dedicated external tenant for patient and carer sign-in.
+
+For the web MVP, enable:
+
+- Email and password local accounts, managed by Entra.
+- Google federation.
+- Microsoft personal account federation.
+
+Email verification codes may be used during registration or password reset; email OTP will not be the regular sign-in method. Sugar Log will not store passwords. A custom domain is not required for local development; register the localhost redirect URI.
+
+Map each authenticated identity to an internal Sugar Log user by its stable issuer and subject. Do not automatically link accounts based only on matching email addresses. Keep health data out of tokens and identity attributes. Use the workforce tenant for owner administration.
