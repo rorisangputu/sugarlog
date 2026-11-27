@@ -50,6 +50,10 @@ jobs:
         env:
           ConnectionStrings__SugarLog: postgres://postgres:postgres@localhost:5432/sugarlog_test?sslmode=disable
           ConnectionStrings__SugarLogTest: postgres://postgres:postgres@localhost:5432/sugarlog_test?sslmode=disable
+          AzureAd__Instance: https://sugarlogcustomersdev.ciamlogin.com/
+          AzureAd__TenantId: 00000000-0000-0000-0000-000000000002
+          AzureAd__ClientId: 00000000-0000-0000-0000-000000000003
+          AzureAd__Audience: 00000000-0000-0000-0000-000000000003
         run: dotnet test SugarLog.sln
 
   web-checks:
