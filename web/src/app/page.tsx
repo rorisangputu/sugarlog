@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { getMessages } from "@/i18n";
+import { AuthControls } from "@/components/auth/AuthControls";
 
 export default function Home() {
   const t = getMessages("en").dashboard;
 
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-      <header className="mb-12">
+      <header className="mb-12 flex items-center justify-between">
         <p className="font-semibold text-primary">Sugar Log</p>
+        <AuthControls />
       </header>
 
       <section aria-labelledby="page-title">
