@@ -23,7 +23,23 @@ public static class PostgresConnectionStringParser
             Database = Uri.UnescapeDataString(uri.AbsolutePath.TrimStart('/')),
             Username = Uri.UnescapeDataString(credentials[0]),
             Password = Uri.UnescapeDataString(credentials[1]),
-            SslMode = SslMode.Require
+            SslMode = uri.Query
+                .TrimStart('?')
+                .Split('&', StringSplitOptions.RemoveEmptyEntries)
+                .Select(parameter => parameter.Split('=', 2))
+                .Where(parts =>
+                    parts.Length == 2
+                    && parts[0].Equals("sslmode", StringComparison.OrdinalIgnoreCase))
+                .Select(parts => parts[1].ToLowerInvariant() switch
+                {
+                    "disable" => SslMode.Disable,
+                    "prefer" => SslMode.Prefer,
+                    "require" => SslMode.Require,
+                    _ => throw new ArgumentException(
+                        "The PostgreSQL URL contains an unsupported sslmode value.",
+                        nameof(connectionUrl))
+                })
+                .FirstOrDefault(SslMode.Require)
         }.ConnectionString;
     }
 }

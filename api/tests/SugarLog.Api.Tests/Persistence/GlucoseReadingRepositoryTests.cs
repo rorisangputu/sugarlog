@@ -8,6 +8,7 @@ using SugarLog.Infrastructure.Persistence.Repositories.GlucoseReadings;
 
 namespace SugarLog.Api.Tests.Persistence;
 
+[Collection("Database integration tests")]
 public sealed class GlucoseReadingRepositoryTests
 {
     [Fact]
