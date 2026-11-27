@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - dev
+  pull_request:
+    branches:
+      - dev
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api-tests:
+    name: API tests
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: sugarlog_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d sugarlog_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Run API tests
+        working-directory: api
+        env:
+          ConnectionStrings__SugarLogTest: postgres://postgres:postgres@localhost:5432/sugarlog_test?sslmode=disable
+        run: dotnet test SugarLog.sln
+
+  web-checks:
+    name: Web tests and lint
+    runs-on: ubuntu-latest
+
+    env:
+      CI: true
+      NEXT_PUBLIC_ENTRA_CLIENT_ID: 00000000-0000-0000-0000-000000000001
+      NEXT_PUBLIC_ENTRA_TENANT_SUBDOMAIN: sugarlogcustomersdev
+      NEXT_PUBLIC_ENTRA_TENANT_ID: 00000000-0000-0000-0000-000000000002
+      NEXT_PUBLIC_ENTRA_API_SCOPE: api://00000000-0000-0000-0000-000000000003/access_as_user
+      NEXT_PUBLIC_API_BASE_URL: http://127.0.0.1:5167
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies
+        working-directory: web
+        run: npm ci
+
+      - name: Run unit tests
+        working-directory: web
+        run: npm test
+
+      - name: Install Playwright browser
+        working-directory: web
+        run: npx playwright install --with-deps chromium
+
+      - name: Run end-to-end tests
+        working-directory: web
+        run: npm run test:e2e
+
+      - name: Run lint
+        working-directory: web
+        run: npm run lint
