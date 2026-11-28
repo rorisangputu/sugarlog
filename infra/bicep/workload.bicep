@@ -37,8 +37,8 @@ param entraApiClientId string
 param entraAudience string
 param entraInstance string
 
-@secure()
-param postgresConnectionUrl string
+param postgresqlEntraAdminObjectId string
+param postgresqlEntraAdminPrincipalName string
 
 // ACR names must be globally unique and use only lowercase letters and numbers.
 // This deterministic name is based on this subscription and environment.
@@ -61,6 +61,7 @@ module containerAppsEnvironment './modules/container-apps-environment.bicep' = {
     environment: environment
     location: location
     infrastructureSubnetId: network.outputs.containerAppsSubnetId
+    logAnalyticsWorkspaceId: monitoring.outputs.workspaceId
   }
 }
 
@@ -86,8 +87,10 @@ module apiContainerApp './modules/api-container-app.bicep' = {
     entraTenantId: entraTenantId
     entraApiClientId: entraApiClientId
     entraAudience: entraAudience
-    postgresConnectionUrl: postgresConnectionUrl
     entraInstance: entraInstance
+    keyVaultName: keyVault.outputs.keyVaultName
+    postgresqlServerFqdn: postgresql.outputs.serverFqdn
+    postgresqlDatabaseName: postgresql.outputs.databaseName
   }
 }
 
@@ -105,6 +108,24 @@ module postgresql './modules/postgresql.bicep' = {
     backupRetentionDays: postgresqlBackupRetentionDays
     delegatedSubnetResourceId: network.outputs.postgresqlSubnetId
     privateDnsZoneArmResourceId: network.outputs.postgresqlPrivateDnsZoneId
+    entraAdminObjectId: postgresqlEntraAdminObjectId
+    entraAdminPrincipalName: postgresqlEntraAdminPrincipalName
+  }
+}
+
+module keyVault './modules/key-vault.bicep' = {
+  name: 'key-vault-${environment}'
+  params: {
+    environment: environment
+    location: location
+  }
+}
+
+module monitoring './modules/monitoring.bicep' = {
+  name: 'monitoring-${environment}'
+  params: {
+    environment: environment
+    location: location
   }
 }
 
@@ -127,3 +148,7 @@ output containerAppsEnvironmentName string = containerAppsEnvironment.outputs.en
 
 output apiContainerAppId string = apiContainerApp.outputs.containerAppId
 output apiContainerAppName string = apiContainerApp.outputs.containerAppName
+
+output keyVaultId string = keyVault.outputs.keyVaultId
+output keyVaultName string = keyVault.outputs.keyVaultName
+output keyVaultUri string = keyVault.outputs.keyVaultUri

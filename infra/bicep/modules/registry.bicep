@@ -12,6 +12,12 @@ resource registry 'Microsoft.ContainerRegistry/registries@2025-11-01' = {
     adminUserEnabled: false
     anonymousPullEnabled: false
     publicNetworkAccess: 'Enabled'
+    dataEndpointEnabled: false
+    encryption: {
+      status: 'disabled'
+    }
+    networkRuleBypassAllowedForTasks: false
+    roleAssignmentMode: 'LegacyRegistryPermissions'
   }
   tags: {
     application: 'sugarlog'

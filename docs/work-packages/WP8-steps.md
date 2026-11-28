@@ -151,11 +151,11 @@ Deployed the standalone registry entrypoint to `rg-sugarlog-dev-southafricanorth
 
 ### 23. Created the GitHub Actions registry-push identity
 
-Registered the `Microsoft.ManagedIdentity` resource provider, created a dedicated user-assigned identity for GitHub Actions, and granted it the `AcrPush` role scoped to the dev ACR. The identity is separate from the Container App's ACR-pull identity. It has no client secret; the GitHub OIDC federated credential is the next step.
+Registered the `Microsoft.ManagedIdentity` resource provider, created a dedicated user-assigned identity for GitHub Actions, and granted it the `AcrPush` role scoped to the dev ACR. The identity is separate from the Container App's ACR-pull identity and has no client secret; GitHub OIDC trust is recorded in the next step.
 
 ### 24. Federated GitHub Actions with Azure
 
-Added a federated identity credential to the GitHub Actions user-assigned identity. It trusts the immutable OIDC subject for the `feature/wp8-azure-foundations` branch of `rorisangputu/sugarlog`, using GitHub's token issuer and the Azure token-exchange audience. Azure confirmed the credential was created. The workflow has not yet used it to log in or push an image.
+Added a federated identity credential to the GitHub Actions user-assigned identity. It trusts the immutable OIDC subject for the `feature/wp8-azure-foundations` branch of `rorisangputu/sugarlog`, using GitHub's token issuer and the Azure token-exchange audience. Azure confirmed the credential was created.
 
 ```bash
 az identity federated-credential create \
@@ -167,6 +167,46 @@ az identity federated-credential create \
   --audiences api://AzureADTokenExchange
 ```
 
+### 25. Published the API image to ACR from GitHub Actions
+
+Configured repository variables for Azure OIDC and the ACR name, then updated the container workflow to request a GitHub OIDC token, log in to Azure and ACR, and publish only on pushes to `feature/wp8-azure-foundations`. The developer confirmed the workflow passed and the Docker build summary reported a completed 42-second build with both the commit-SHA tag and the mutable `dev` tag pushed to `acrsugarlogdgf3tftv3flca.azurecr.io/sugarlog-api`.
+
+### 26. Added the Key Vault foundation module
+
+Added `infra/bicep/modules/key-vault.bicep` and wired it into `infra/bicep/workload.bicep`. The vault is configured for Azure RBAC, soft delete, a seven-day retention window, and purge protection. The developer confirmed the step was completed; no Azure resources were deployed.
+
+### 27. Connected the API runtime identity to Key Vault
+
+Added a separate user-assigned runtime identity for the API, granted it the `Key Vault Secrets User` role scoped to the vault, and changed the Container App's PostgreSQL secret from a deployment-supplied value to a Key Vault reference. The developer confirmed the Bicep compiled successfully. The Key Vault secret must be populated before deploying the Container App; no Azure resources were deployed.
+
+### 28. Declared PostgreSQL's minimum TLS version
+
+Added a PostgreSQL server configuration resource that explicitly sets `ssl_min_protocol_version` to `TLSv1.2`. The developer confirmed the Bicep compiled successfully. This pins the transport-security setting in IaC; no database was deployed.
+
+### 29. Enabled PostgreSQL Microsoft Entra authentication
+
+Configured the PostgreSQL server for Microsoft Entra authentication while retaining password authentication for the bootstrap administrator. Added a parameterized development Entra administrator, with its object ID and principal name read from local environment variables rather than committed in the parameter file. The developer confirmed this step was completed; no database was deployed.
+
+### 30. Wired the API for PostgreSQL managed identity authentication
+
+Changed the Container App configuration to provide non-secret PostgreSQL connection details and the API runtime identity's client ID. Updated the API startup to support Npgsql's periodic Entra token provider when managed identity is enabled, while retaining the password-based URL parser for local development. The developer confirmed both Bicep compilation and `dotnet build` succeeded. No Azure resources were deployed.
+
+### 31. Prepared the API database-role SQL
+
+Added `infra/sql/postgresql/001-create-api-runtime-role.sql` to create the API runtime identity as a PostgreSQL principal and grant it application data permissions. The script is staged for use after the private database and EF schema exist; it has not been run because the database has not been deployed.
+
+### 32. Added Container Apps log monitoring
+
+Added a Log Analytics workspace with 30-day retention and a 1 GB/day ingestion cap, configured the Container Apps environment to send logs to Azure Monitor, and routed console and system log categories to the workspace. The developer confirmed both Bicep builds completed without diagnostics after moving the workspace SKU into its `properties` block. The monitoring resources have not been deployed.
+
+### 33. Previewed the full development workload
+
+Ran a resource-group What-If for `workload.bicep`. Azure predicted 16 resources to create, one modification to the existing ACR, and one ignored managed identity; it reported no deletions. The ACR diff lists omitted/default properties (`dataEndpointEnabled`, encryption status, task network bypass, and role-assignment mode), so that drift is being reviewed before any deployment. No resources were deployed.
+
+### 34. Rechecked the workload after aligning ACR properties
+
+Reran the development workload What-If after explicitly declaring the existing ACR's current default properties. Azure reported 16 resources to create, one no-change ACR, and one ignored GitHub Actions identity, with no deletions. This is still a preview only; no workload resources were deployed.
+
 ## Next
 
-Configure the GitHub Actions workflow to use OIDC for Azure login, then publish the API image to ACR and verify the pushed image.
+Publish a fresh API image containing the managed-identity database code and use its immutable commit-SHA tag for the eventual deployment. Before creating the private PostgreSQL server, prepare the in-VNet bootstrap path for the API database role and review ongoing database and log-ingestion costs.

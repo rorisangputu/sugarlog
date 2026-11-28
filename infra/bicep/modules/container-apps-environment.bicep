@@ -1,6 +1,7 @@
 param environment string
 param location string
 param infrastructureSubnetId string
+param logAnalyticsWorkspaceId string
 
 var managedEnvironmentName = 'cae-sugarlog-${environment}-${location}'
 
@@ -12,6 +13,9 @@ resource managedEnvironment 'Microsoft.App/managedEnvironments@2026-07-01' = {
     vnetConfiguration: {
       infrastructureSubnetId: infrastructureSubnetId
       internal: false
+    }
+    appLogsConfiguration: {
+      destination: 'azure-monitor'
     }
     workloadProfiles: [
       {
@@ -25,6 +29,25 @@ resource managedEnvironment 'Microsoft.App/managedEnvironments@2026-07-01' = {
     application: 'sugarlog'
     environment: environment
     managedBy: 'bicep'
+  }
+}
+
+resource diagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
+  name: 'diag-container-apps-${environment}'
+  scope: managedEnvironment
+  properties: {
+    workspaceId: logAnalyticsWorkspaceId
+    logs: [
+      {
+        category: 'ContainerAppConsoleLogs'
+        enabled: true
+      }
+      {
+        category: 'ContainerAppSystemLogs'
+        enabled: true
+      }
+    ]
+    metrics: []
   }
 }
 
