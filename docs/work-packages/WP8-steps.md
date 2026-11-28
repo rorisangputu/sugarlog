@@ -133,6 +133,40 @@ Changed the API to load its allowed origins from `Cors:AllowedOrigins` and fail 
 
 Added Bicep parameters for the frontend origin and Entra settings, and passed them through to the API Container App as environment variables. Added the PostgreSQL connection URL as a secure parameter and referenced it through a Container Apps secret. The developer confirmed `az bicep build` completed without errors; the command redirected generated template output to `/dev/null`, so no output was expected. A prior hardcoded-environment-URL linter warning no longer appeared after making the Entra authority configurable. No Azure resources were deployed.
 
+### 19. Validated the API container build in GitHub Actions
+
+Added a no-push container build job to the existing CI workflow. The developer confirmed the container build passed on a GitHub-hosted runner. This validates the Dockerfile without Docker Desktop and without deploying or publishing to Azure.
+
+### 20. Added a standalone ACR deployment entrypoint
+
+Added `infra/bicep/registry-foundation.bicep` and `infra/bicep/parameters/dev-registry.bicepparam` so ACR can be previewed and deployed independently of PostgreSQL and Container Apps. The developer confirmed both Bicep files compiled successfully. No Azure resources were deployed.
+
+### 21. Previewed standalone ACR deployment
+
+Ran a resource-group What-If with the standalone registry parameter file. It reported exactly one resource to create: an ACR Basic registry in South Africa North, with the admin account and anonymous pulls disabled. Public network access is enabled so hosted CI and the app can reach the authenticated registry. No other workload resources were in the preview, and nothing was deployed.
+
+### 22. Deployed the development ACR
+
+Deployed the standalone registry entrypoint to `rg-sugarlog-dev-southafricanorth`. Azure reported `provisioningState: Succeeded` and returned the registry login server `acrsugarlogdgf3tftv3flca.azurecr.io`. This deployment created the registry only; PostgreSQL and Container Apps remain undeployed.
+
+### 23. Created the GitHub Actions registry-push identity
+
+Registered the `Microsoft.ManagedIdentity` resource provider, created a dedicated user-assigned identity for GitHub Actions, and granted it the `AcrPush` role scoped to the dev ACR. The identity is separate from the Container App's ACR-pull identity. It has no client secret; the GitHub OIDC federated credential is the next step.
+
+### 24. Federated GitHub Actions with Azure
+
+Added a federated identity credential to the GitHub Actions user-assigned identity. It trusts the immutable OIDC subject for the `feature/wp8-azure-foundations` branch of `rorisangputu/sugarlog`, using GitHub's token issuer and the Azure token-exchange audience. Azure confirmed the credential was created. The workflow has not yet used it to log in or push an image.
+
+```bash
+az identity federated-credential create \
+  --name github-feature-wp8 \
+  --identity-name id-gha-sugarlog-acr-push \
+  --resource-group rg-sugarlog-dev-southafricanorth \
+  --issuer https://token.actions.githubusercontent.com \
+  --subject 'repo:rorisangputu@84104112/sugarlog@1452584482:ref:refs/heads/feature/wp8-azure-foundations' \
+  --audiences api://AzureADTokenExchange
+```
+
 ## Next
 
-Begin the container-image pipeline work now, ahead of the remaining Azure deployment work: add a GitHub Actions job that builds `api/Dockerfile` on a hosted runner without pushing an image. This validates containerization without Docker Desktop or Azure resources. Once it passes, configure federated GitHub-to-Azure authentication and ACR publishing, then finish the remaining WP8 requirements (Key Vault, monitoring, database identity/TLS, staging rebuild, and budget alerts) before deploying staging.
+Configure the GitHub Actions workflow to use OIDC for Azure login, then publish the API image to ACR and verify the pushed image.
