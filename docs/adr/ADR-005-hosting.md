@@ -1,11 +1,13 @@
 # ADR-005: Hosting
 
-- Status: Draft
+- Status: Accepted
 - Date: 2026-11-10
 
 ## Context
 
 Health data should be hosted in South Africa where possible. The API and database need a supported Azure region, and the Next.js web app needs a hosting service that supports the required rendering mode.
+
+The project must avoid Azure charges while the environment is inactive. Infrastructure can be defined and validated through Bicep without deploying paid services. Before deploying any hosting resource, confirm its cost while stopped and the cost or data impact of deleting it.
 
 ## Options
 
@@ -15,8 +17,10 @@ Health data should be hosted in South Africa where possible. The API and databas
 
 ## Proposed decision
 
-Target Azure South Africa North (Johannesburg) for the API and database. Select the Next.js host only after verifying current regional availability and server-side rendering support. Use App Service for the web app as a documented fallback if needed.
+Host the Next.js frontend on Vercel using its standard Next.js deployment. Host the .NET API in Azure Container Apps and the production database in Azure Database for PostgreSQL Flexible Server, targeting South Africa North where each service is available. Manage Azure resources with Bicep; manage Vercel hosting separately
 
 ## Consequences
 
-The API and database can be located in South Africa, subject to service availability. The web hosting choice and any cross-region processing must be recorded after verification. Recheck service availability before implementation because offerings change.
+The API will be containerized. Its image can move to other container hosts later, though each host needs its own configuration.
+Review data flows and Vercel’s plan terms before using real patient data or opening the app to external users.
+No hosting services are deployed yet; review Azure costs before deploying them.

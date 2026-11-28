@@ -45,17 +45,26 @@ builder.Services.AddAuthorization(options =>
 builder.Services.AddHealthChecks();
 builder.Services.AddProblemDetails();
 
+var allowedOrigins = builder.Configuration
+    .GetSection("Cors:AllowedOrigins")
+    .Get<string[]>() ?? [];
+
+if (allowedOrigins.Length == 0)
+{
+    throw new InvalidOperationException(
+        "At least one CORS allowed origin must be configured.");
+}
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("WebApp", policy =>
     {
         policy
-            .WithOrigins("http://localhost:3000")
+            .WithOrigins(allowedOrigins)
             .AllowAnyHeader()
             .AllowAnyMethod();
     });
 });
-
 var connectionUrl =
     builder.Configuration.GetConnectionString("SugarLog")
     ?? throw new InvalidOperationException(
