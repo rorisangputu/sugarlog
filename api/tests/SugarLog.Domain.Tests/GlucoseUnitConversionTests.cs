@@ -20,7 +20,7 @@ public class GlucoseUnitConversionTests
 
         Assert.Equal(6.8m, result);
     }
-    
+
     [Theory]
     [InlineData(3.9)]
     [InlineData(6.83)]

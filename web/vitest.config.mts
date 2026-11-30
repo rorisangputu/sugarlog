@@ -3,11 +3,11 @@ import tsconfigPaths from "vite-tsconfig-paths";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-    plugins: [tsconfigPaths(), react()],
-    test: {
-        environment: "jsdom",
-        setupFiles: ["./src/tests/setup.ts"],
-        clearMocks: true,
-        restoreMocks: true,
-    },
+  plugins: [tsconfigPaths(), react()],
+  test: {
+    environment: "jsdom",
+    setupFiles: ["./src/tests/setup.ts"],
+    clearMocks: true,
+    restoreMocks: true,
+  },
 });

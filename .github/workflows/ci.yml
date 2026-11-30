@@ -45,6 +45,10 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      - name: Check API formatting
+        working-directory: api
+        run: dotnet format whitespace SugarLog.sln --verify-no-changes
+
       - name: Run API tests
         working-directory: api
         env:
@@ -83,6 +87,9 @@ jobs:
         working-directory: web
         run: npm ci
 
+      - name: Check web formatting
+        working-directory: web
+        run: npm run format:check
       - name: Run unit tests
         working-directory: web
         run: npm test

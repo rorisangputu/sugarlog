@@ -15,10 +15,7 @@ export const msalConfig: Configuration = {
   auth: {
     clientId,
     authority: `https://${tenantSubdomain}.ciamlogin.com/${tenantSubdomain}.onmicrosoft.com/`,
-    knownAuthorities: [
-      `${tenantSubdomain}.ciamlogin.com`,
-      `${tenantId}.ciamlogin.com`,
-    ],
+    knownAuthorities: [`${tenantSubdomain}.ciamlogin.com`, `${tenantId}.ciamlogin.com`],
     redirectUri: "http://localhost:3000",
     postLogoutRedirectUri: "http://localhost:3000",
   },

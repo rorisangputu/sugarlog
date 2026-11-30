@@ -13,10 +13,7 @@ export default function Home() {
       </header>
 
       <section aria-labelledby="page-title">
-        <h1
-          id="page-title"
-          className="text-3xl font-bold tracking-tight sm:text-4xl"
-        >
+        <h1 id="page-title" className="text-3xl font-bold tracking-tight sm:text-4xl">
           {t.title}
         </h1>
 
