@@ -21,10 +21,7 @@ function isProblemDetails(value: unknown): value is ApiProblemDetails {
   return typeof value === "object" && value !== null;
 }
 
-export async function apiRequest<T>(
-  path: string,
-  init: RequestInit = {},
-): Promise<T> {
+export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
 
   if (!baseUrl) {

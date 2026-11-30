@@ -1,4 +1,4 @@
-﻿namespace SugarLog.Application.Tests;
+namespace SugarLog.Application.Tests;
 
 public class UnitTest1
 {

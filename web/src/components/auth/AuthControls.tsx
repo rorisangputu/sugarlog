@@ -17,9 +17,7 @@ export function AuthControls() {
 
     void instance.loginRedirect(loginRequest).catch((error: unknown) => {
       console.error("MSAL loginRedirect failed:", error);
-      setError(
-        error instanceof Error ? error.message : "Unknown sign-in error.",
-      );
+      setError(error instanceof Error ? error.message : "Unknown sign-in error.");
     });
   }
 
