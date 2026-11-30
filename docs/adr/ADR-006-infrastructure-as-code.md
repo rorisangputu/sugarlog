@@ -1,6 +1,6 @@
 # ADR-006: Infrastructure as Code
 
-- Status: Draft
+- Status: Accepted
 - Date: 2026-11-10
 
 ## Context

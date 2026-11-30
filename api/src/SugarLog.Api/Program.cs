@@ -13,6 +13,9 @@ using SugarLog.Application.Interfaces.Users;
 using SugarLog.Application.Services.Users;
 using SugarLog.Infrastructure.Persistence.Repositories.Users;
 using System.Security.Claims;
+using Azure.Core;
+using Azure.Identity;
+using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -45,27 +48,82 @@ builder.Services.AddAuthorization(options =>
 builder.Services.AddHealthChecks();
 builder.Services.AddProblemDetails();
 
+var allowedOrigins = builder.Configuration
+    .GetSection("Cors:AllowedOrigins")
+    .Get<string[]>() ?? [];
+
+if (allowedOrigins.Length == 0)
+{
+    throw new InvalidOperationException(
+        "At least one CORS allowed origin must be configured.");
+}
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("WebApp", policy =>
     {
         policy
-            .WithOrigins("http://localhost:3000")
+            .WithOrigins(allowedOrigins)
             .AllowAnyHeader()
             .AllowAnyMethod();
     });
 });
 
-var connectionUrl =
+var configuredConnection =
     builder.Configuration.GetConnectionString("SugarLog")
     ?? throw new InvalidOperationException(
         "Connection string 'SugarLog' was not found.");
 
-var connectionString =
-    PostgresConnectionStringParser.ToNpgsql(connectionUrl);
+var useManagedIdentity =
+    builder.Configuration.GetValue<bool>("Database:UseManagedIdentity");
+
+var npgsqlConnectionString = useManagedIdentity
+    ? configuredConnection
+    : PostgresConnectionStringParser.ToNpgsql(configuredConnection);
+
+var dataSourceBuilder =
+    new NpgsqlDataSourceBuilder(npgsqlConnectionString);
+
+if (useManagedIdentity)
+{
+    var managedIdentityClientId =
+        builder.Configuration["Database:ManagedIdentityClientId"];
+
+    if (string.IsNullOrWhiteSpace(managedIdentityClientId))
+    {
+        throw new InvalidOperationException(
+            "Database:ManagedIdentityClientId is required when managed identity is enabled.");
+    }
+
+    var credential = new DefaultAzureCredential(
+        new DefaultAzureCredentialOptions
+        {
+            ManagedIdentityClientId = managedIdentityClientId
+        });
+
+    builder.Services.AddSingleton<TokenCredential>(credential);
+
+    dataSourceBuilder.UsePeriodicPasswordProvider(
+        async (_, cancellationToken) =>
+        {
+            var token = await credential.GetTokenAsync(
+                new TokenRequestContext(
+                [
+                    "https://ossrdbms-aad.database.windows.net/.default"
+                ]),
+                cancellationToken);
+
+            return token.Token;
+        },
+        successRefreshInterval: TimeSpan.FromMinutes(50),
+        failureRefreshInterval: TimeSpan.FromSeconds(10));
+}
+
+var dataSource = dataSourceBuilder.Build();
+builder.Services.AddSingleton(dataSource);
 
 builder.Services.AddDbContext<SugarLogDbContext>(options =>
-    options.UseNpgsql(connectionString));
+    options.UseNpgsql(dataSource));
 
 //Repo and Service Register
 builder.Services.AddScoped<IPatientProfileRepository, PatientProfileRepository>();

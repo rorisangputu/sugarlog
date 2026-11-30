@@ -98,3 +98,44 @@ jobs:
       - name: Run lint
         working-directory: web
         run: npm run lint
+    
+  api-container-build:
+    name: Build and publish API container
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Azure with OIDC
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feature/wp8-azure-foundations'
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Log in to ACR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feature/wp8-azure-foundations'
+        run: az acr login --name "${{ vars.ACR_NAME }}"
+
+      - name: Build API image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./api
+          file: ./api/Dockerfile
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feature/wp8-azure-foundations' }}
+          tags: |
+            ${{ vars.ACR_NAME }}.azurecr.io/sugarlog-api:${{ github.sha }}
+            ${{ vars.ACR_NAME }}.azurecr.io/sugarlog-api:dev
+
+      - name: Verify pushed image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feature/wp8-azure-foundations'
+        run: az acr repository show-tags --name "${{ vars.ACR_NAME }}" --repository sugarlog-api --output table
