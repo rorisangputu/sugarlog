@@ -207,6 +207,142 @@ Ran a resource-group What-If for `workload.bicep`. Azure predicted 16 resources 
 
 Reran the development workload What-If after explicitly declaring the existing ACR's current default properties. Azure reported 16 resources to create, one no-change ACR, and one ignored GitHub Actions identity, with no deletions. This is still a preview only; no workload resources were deployed.
 
+### 35. Committed and pushed the WP8 workload and API changes
+
+Committed and pushed `feat(wp8): add Azure workload foundations` to `feature/wp8-azure-foundations` (commit `45499ac1d240a821abd8d3e2edf3fa62add5045b`). The branch is clean and synchronized with its origin; the corresponding GitHub Actions image-publish result is pending confirmation.
+
+### 36. Previewed the workload with the current API image
+
+Reran the development What-If using the commit-SHA image tag `45499ac1d240a821abd8d3e2edf3fa62add5045b`. Azure again reported 16 resources to create, the ACR as no change, the existing GitHub Actions identity as ignored, and no deletions. This remains a preview only; no workload resources were deployed.
+
+### 37. Confirmed the API image is published
+
+The developer confirmed the GitHub Actions `CI` workflow succeeded for the workload commit and that ACR contains the corresponding `sugarlog-api:45499ac1d240a821abd8d3e2edf3fa62add5045b` tag. The image is ready for the Container App deployment; the dev workload is still undeployed.
+
+### 38. Attempted the dev workload deployment
+
+Started `az deployment group create` for `sugarlog-dev-workload`. The deployment failed because PostgreSQL received an empty `AdministratorLoginPassword` value (`MissingRequiredParameter`). Azure may have completed some other resources before the failure, so inspect deployment operations before retrying. Do not record the workload as deployed until the failed input is corrected and deployment succeeds.
+
+### 39. Confirmed the local password variable was absent
+
+Checked `SUGARLOG_PG_ADMIN_PASSWORD` in the deployment terminal without printing its contents; it was missing or empty. The Bicep parameter file reads this value from the process environment, so it must be set in this shell before retrying. No password value was displayed or added to the repository.
+
+### 40. Inspected the failed deployment operation
+
+Queried the failed resource-group deployment operations. The failed child deployment is `postgresql-dev`, and its status confirms the missing PostgreSQL administrator password. This identifies the failure but does not establish which other workload resources completed; inspect the resource group before retrying.
+
+### 41. Rechecked the password and resource group
+
+The developer confirmed `SUGARLOG_PG_ADMIN_PASSWORD` is now non-empty in the deployment terminal. `az resource list` returned no rows for the workload resource group, which conflicts with the previously verified ACR in that group. Verify the current Azure subscription and registry state before retrying; the workload deployment has not yet been confirmed successful.
+
+### 42. Verified the active subscription and ACR
+
+Confirmed the active subscription is `Azure subscription 1` and `az acr show` finds `acrsugarlogdgf3tftv3flca` in `rg-sugarlog-dev-southafricanorth`. This confirms the deployment target and existing registry; the earlier empty `az resource list` result remains unexplained. The password is set, so the workload deployment can be retried.
+
+### 43. Retried the dev workload deployment
+
+Retried `az deployment group create` after setting the PostgreSQL admin password. The PostgreSQL child deployment now fails while adding the Microsoft Entra administrator: Azure reports `AadAuthOperationCannotBePerformedWhenServerIsNotAccessible` for `psql-sugarlog-dev-dgf3tftv3flca`. Inspect the server's current provisioning state and deployment operations before changing the template or retrying. Other workload resources may have completed.
+
+### 44. Checked the PostgreSQL server state
+
+Queried `psql-sugarlog-dev-dgf3tftv3flca` with `az postgres flexible-server show`; Azure reports `state: Ready` and returns its FQDN. The server was created by the failed workload deployment and is now available, while the Entra administrator operation remains to be completed. Since the server is running, it can incur charges.
+
+### 45. Deployed the development workload successfully
+
+Reran `az deployment group create` with `SUGARLOG_PG_ADMIN_PASSWORD` set. The resource-group deployment reports `provisioningState: Succeeded` and returns outputs for the API Container App, Container Apps environment, PostgreSQL server/database, Key Vault, VNet/subnets, and Log Analytics workspace. Next verify the Container App revision and HTTP health endpoint. PostgreSQL is running and billable.
+
+### 46. Confirmed the API Container App revision is running
+
+Queried `ca-sugarlog-api-dev` with `az containerapp show`. Azure reports `provisioningState: Succeeded`, `runningStatus: Running`, and the latest revision `ca-sugarlog-api-dev--emwi5li` is ready. Its ingress hostname is `ca-sugarlog-api-dev.lemonstone-edcbdf50.southafricanorth.azurecontainerapps.io`. Next make an HTTPS request to `/health`.
+
+### 47. Confirmed the deployed API health endpoint responds
+
+Sent an HTTPS request to the Container App's `/health` endpoint. It returned `HTTP/2 200` with body `Healthy`, confirming public ingress reaches the running API. This is an application health check only; PostgreSQL connectivity and API database permissions are still unverified.
+
+### 48. Identified the Container Apps managed resource group
+
+Explained that Azure created the `ME_...` resource group for infrastructure backing the external, VNet-injected Container Apps environment. Its load balancer and public IP support inbound traffic to the API; these are platform-managed resources and should not be edited directly. The API is publicly reachable by design (`external: true`), while PostgreSQL has public network access disabled. See [Microsoft's Container Apps networking guidance](https://learn.microsoft.com/en-us/azure/container-apps/custom-virtual-networks).
+
+### 49. Confirmed the PostgreSQL Microsoft Entra administrator
+
+Ran `az postgres flexible-server microsoft-entra-admin list` and confirmed the configured Entra user administrator is present on `psql-sugarlog-dev-dgf3tftv3flca`. The next step is to create the API runtime principal and verify database connectivity from a client inside the VNet; the developer's laptop cannot directly reach this private server.
+
+### 50. Prepared a short-lived PostgreSQL Entra access token
+
+Retrieved the configured Entra administrator UPN and an Azure Database for PostgreSQL access token into local shell variables without printing either value. This is preparation for a temporary Container Apps job; no token or SQL was sent to Azure and no database changes were made in this step.
+
+### 51. Corrected the temporary job argument-passing approach
+
+The first `az containerapp job create` attempt was rejected by Azure CLI argument parsing because the PostgreSQL client's `-v` and `-c` options were interpreted as Azure CLI options. The request failed locally before creating the job, and no database changes occurred. Use a temporary YAML configuration so the `psql` arguments are represented as an explicit array; keep the short-lived token file outside the repository and remove it after job creation.
+
+### 52. Created the temporary PostgreSQL bootstrap job
+
+Created the manual `sugarlog-db-bootstrap` Container Apps Job in the existing VNet-injected `cae-sugarlog-dev-southafricanorth` environment. Its `postgres:16-alpine` container has the administrator access token as a job secret and is configured to create the API runtime principal and grant it `CONNECT` on `sugarlog`. Job provisioning succeeded; the job has not yet been started, so no SQL has run.
+
+### 53. Confirmed the bootstrap job's private-network path
+
+Clarified that the temporary job is not opening or bypassing PostgreSQL's private access. It runs in the VNet-injected Container Apps environment on the `snet-container-apps` subnet; PostgreSQL is on `snet-postgresql` in the same VNet, and the private DNS zone is linked to that VNet. Microsoft documents that apps on different subnets of the same VNet can reach a private-access PostgreSQL server. This is the intended private client path; actual connectivity is not confirmed until the job runs.
+
+### 54. Ran the bootstrap job and confirmed private database reachability
+
+Started `sugarlog-db-bootstrap` after refreshing its Entra access-token secret. The job connected to PostgreSQL and reached `pgaadauth_create_principal`, confirming the VNet/private-DNS path works. PostgreSQL returned `role "id-sugarlog-api-dev-runtime" already exists`; because `ON_ERROR_STOP=1` is set, the following `GRANT CONNECT` did not run. Inspect the existing role's Entra mapping before applying grants. The temporary job and its secret still exist and must be deleted after bootstrap verification.
+
+### 55. Inspected the existing PostgreSQL Entra principal
+
+Ran `pgaadauth_list_principals(false)` from the temporary private-network job. It shows `id-sugarlog-api-dev-runtime` is already a service principal in the expected tenant, with Entra object ID `4b3da7de-7211-4954-b0ce-abdfe3b74d2c`; `CONNECT` has not yet been granted. Next compare that object ID with the API runtime managed identity before granting access.
+
+### 56. Matched the PostgreSQL principal to the API managed identity
+
+Queried `az identity show` for `id-sugarlog-api-dev-runtime`. Its `principalId` is `4b3da7de-7211-4954-b0ce-abdfe3b74d2c`, matching the object ID returned by PostgreSQL. This confirms the existing database role represents the API runtime identity; it is now safe to grant that role `CONNECT` on `sugarlog`.
+
+### 57. Granted the API runtime role database connection access
+
+Refreshed the PostgreSQL Entra administrator token and ran `GRANT CONNECT ON DATABASE sugarlog TO "id-sugarlog-api-dev-runtime"` from the temporary Container Apps job in the VNet. The job returned `GRANT`, confirming the permission statement succeeded. This grants database-level connection permission only; schema and table permissions remain for after migrations create those objects.
+
+### 58. Removed the temporary database bootstrap job
+
+Deleted the `sugarlog-db-bootstrap` Container Apps Job and removed the local inspection and grant YAML files from `/tmp`. This removes the temporary job configuration and its stored short-lived administrator token; no long-running bootstrap job remains.
+
+### 59. Verified deployed database backup and monitoring settings
+
+Queried the live PostgreSQL server and Log Analytics workspace. PostgreSQL is `Ready`, uses private access (`publicNetworkAccess: Disabled`), has seven-day backup retention with geo-redundant backup disabled, and has high availability disabled; storage is 32 GiB Premium LRS on the `Standard_B1ms` Burstable tier. The workspace `log-sugarlog-dev-hv4pu34jsrsy6` has 30-day retention and a 1 GB/day ingestion quota. These values match the development configuration; actual log ingestion and a backup restore have not been verified.
+
+### 60. Identified the Container Apps log-table naming mismatch
+
+The first Log Analytics query failed because `ContainerAppConsoleLogs_CL` does not exist in the workspace. Reviewed the deployed Bicep: the Container Apps environment uses the `azure-monitor` logging destination and a diagnostic setting for console and system categories. Azure Monitor writes to resource-specific tables `ContainerAppConsoleLogs` and `ContainerAppSystemLogs` (without `_CL`); the failed query used the legacy Log Analytics table name, so this result does not establish that log routing is broken. Query the resource-specific console table next.
+
+### 61. Confirmed API console logs are ingested
+
+Queried `ContainerAppConsoleLogs` and found API startup messages in the Log Analytics workspace, confirming console-log routing works. The logs also include ASP.NET Core Data Protection warnings that generated keys are stored inside the container and may not persist after it is destroyed; review this if the application relies on Data Protection-backed cookies or other protected state. The query returned no application health values or phone numbers.
+
+### 62. Generated the Azure EF migration script
+
+Ran `dotnet ef migrations script --idempotent` locally and wrote the result to `/tmp/sugarlog-azure-migrations.sql`. The generated script is 126 lines (4,465 bytes) and contains the two existing EF migrations; script generation did not connect to Azure or change the database. The next step is to apply it from a temporary Container Apps Job on the VNet, then grant the API runtime identity permissions on the resulting application tables.
+
+### 63. Applied EF migrations and granted API table permissions
+
+Ran the idempotent migration script through the temporary `sugarlog-db-migrate` Container Apps Job inside the VNet, authenticating with a short-lived Microsoft Entra administrator token. The job completed both migrations (`InitialAccountSchema` and `AddPatientProfiles`), granted the API runtime role `CONNECT` and schema `USAGE`, and granted `SELECT`, `INSERT`, `UPDATE`, and `DELETE` on `Users`, `UserIdentities`, `PatientProfiles`, and `Readings`. The migration history query returned both migration IDs. Next invoke the authenticated `/api/me` endpoint from the web client to verify the API's managed-identity connection and user-identity read/write path end to end; then delete the temporary job and local files.
+
+### 64. Verified an authenticated API database request end to end
+
+Used the local web app configured to call the deployed Azure API and invoked the authenticated `/api/me` endpoint. The database request succeeded, confirming the API's Entra authentication, VNet path to private PostgreSQL, managed-identity database login, migrated schema, and runtime table permissions work together for user-identity resolution.
+
+### 65. Deleted the temporary database migration job
+
+Deleted the `sugarlog-db-migrate` Container Apps Job after the migrations and grants succeeded. Confirmed `/tmp/sugarlog-db-migrate.yaml` and `/tmp/sugarlog-azure-migrations.sql` are removed. The temporary `ApiDatabaseCheck` web component remains in the working tree and should be removed before the WP8 commit.
+
+### 66. Removed the temporary API database verification widget
+
+Confirmed the `ApiDatabaseCheck` component and its references are absent from `web/src`. The one-off UI used to verify the authenticated database-backed request is no longer part of the product code. Run final API, web, and Bicep checks before committing the updated progress log.
+
+### 67. Passed API and web checks; prepared a portable Bicep check
+
+The developer confirmed the final API and web checks passed. The Bicep loop did not execute because `rg` is unavailable in the local terminal; `git diff --check` completed and `git status` showed only the WP8 progress log modified. Repeat the Bicep build loop using the system `find` command before committing.
+
+### 68. Compiled all Bicep templates and modules
+
+Used `find` to enumerate the Bicep files because `ripgrep` is not installed in the developer's shell. `az bicep build --stdout` completed without errors for all ten files: the three entrypoints and seven modules. Together with the passing API and web checks, the WP8 validation pass is complete.
+
 ## Next
 
-Publish a fresh API image containing the managed-identity database code and use its immutable commit-SHA tag for the eventual deployment. Before creating the private PostgreSQL server, prepare the in-VNet bootstrap path for the API database role and review ongoing database and log-ingestion costs.
+API health, console-log ingestion, EF schema migrations, API runtime table permissions, an authenticated database-backed API request, final API/web checks, and compilation of all Bicep files are confirmed. The temporary migration job, SQL/YAML files, and verification widget are removed. Commit the WP8 progress log. No restore drill has been run. Review the Data Protection warning if protected cookies/state are introduced, then decide whether to stop or retain the deployed development services. PostgreSQL and the external Container Apps environment can incur charges while deployed.
