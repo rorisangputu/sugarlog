@@ -58,7 +58,22 @@ jobs:
           AzureAd__TenantId: 00000000-0000-0000-0000-000000000002
           AzureAd__ClientId: 00000000-0000-0000-0000-000000000003
           AzureAd__Audience: 00000000-0000-0000-0000-000000000003
-        run: dotnet test SugarLog.sln
+        run: |
+          dotnet test SugarLog.sln \
+            --logger trx \
+            --collect "XPlat Code Coverage" \
+            --results-directory ./TestResults
+
+      - name: Upload API test and coverage results
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: api-test-and-coverage-results
+          path: |
+            api/TestResults/**/*.trx
+            api/TestResults/**/coverage.cobertura.xml
+          if-no-files-found: warn
+          retention-days: 7
 
   web-checks:
     name: Web tests and lint
