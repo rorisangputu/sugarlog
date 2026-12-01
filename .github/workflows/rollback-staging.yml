@@ -1,0 +1,74 @@
+name: Roll back staging API
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Known-good 40-character commit SHA image tag in ACR"
+        required: true
+        type: string
+
+permissions:
+  id-token: write
+
+jobs:
+  rollback-staging:
+    name: Roll back staging API
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Log in to Azure
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_STAGING_DEPLOY_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Validate image tag
+        id: image
+        env:
+          IMAGE_TAG: ${{ inputs.image_tag }}
+          ACR_NAME: ${{ vars.ACR_NAME }}
+        run: |
+          if [[ ! "$IMAGE_TAG" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "Enter a 40-character lowercase commit SHA tag." >&2
+            exit 1
+          fi
+
+          if [[ ! "$ACR_NAME" =~ ^[a-z0-9]{5,50}$ ]]; then
+            echo "The ACR_NAME repository variable is missing or invalid." >&2
+            exit 1
+          fi
+
+          echo "image=${ACR_NAME}.azurecr.io/sugarlog-api:${IMAGE_TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Install Container Apps CLI extension
+        run: az extension add --name containerapp --upgrade
+
+      - name: Deploy the selected known-good image
+        env:
+          IMAGE: ${{ steps.image.outputs.image }}
+        run: |
+          az containerapp update \
+            --name ca-sugarlog-api-dev \
+            --resource-group rg-sugarlog-dev-southafricanorth \
+            --image "$IMAGE"
+
+      - name: Check staging health
+        run: |
+          fqdn="$(az containerapp show \
+            --name ca-sugarlog-api-dev \
+            --resource-group rg-sugarlog-dev-southafricanorth \
+            --query properties.configuration.ingress.fqdn \
+            --output tsv)"
+
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent "https://${fqdn}/health"; then
+              exit 0
+            fi
+            sleep 10
+          done
+
+          echo "Staging API did not become healthy." >&2
+          exit 1
