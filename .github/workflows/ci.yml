@@ -137,7 +137,7 @@ jobs:
         run: az acr login --name "${{ vars.ACR_NAME }}"
 
       - name: Build API image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./api
           file: ./api/Dockerfile
