@@ -113,9 +113,19 @@ jobs:
       - name: Check web formatting
         working-directory: web
         run: npm run format:check
-      - name: Run unit tests
+
+      - name: Run unit tests with coverage
         working-directory: web
-        run: npm test
+        run: npm run test:coverage
+
+      - name: Upload web coverage results
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: web-coverage-results
+          path: web/coverage/
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Install Playwright browser
         working-directory: web
