@@ -9,5 +9,13 @@ export default defineConfig({
     setupFiles: ["./src/tests/setup.ts"],
     clearMocks: true,
     restoreMocks: true,
+    coverage: {
+      provider: "v8",
+      reporter: ["text", "html", "lcov"],
+      reportsDirectory: "./coverage",
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: ["src/tests/**", "**/*.d.ts"],
+      reportOnFailure: true,
+    },
   },
 });
