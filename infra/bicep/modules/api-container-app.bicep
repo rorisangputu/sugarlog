@@ -15,6 +15,8 @@ param keyVaultName string
 param postgresqlServerFqdn string
 param postgresqlDatabaseName string
 
+param applicationInsightsName string
+
 var containerAppName = 'ca-sugarlog-api-${environment}'
 var imagePullIdentityName = 'id-sugarlog-api-${environment}-acr'
 var acrPullRoleDefinitionId = subscriptionResourceId(
@@ -54,6 +56,10 @@ resource apiRuntimeIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@20
 
 resource keyVault 'Microsoft.KeyVault/vaults@2023-07-01' existing = {
   name: keyVaultName
+}
+
+resource applicationInsights 'Microsoft.Insights/components@2020-02-02' existing = {
+  name: applicationInsightsName
 }
 
 resource keyVaultSecretsRoleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
@@ -149,6 +155,10 @@ resource containerApp 'Microsoft.App/containerApps@2026-07-01' = {
             {
               name: 'Cors__AllowedOrigins__0'
               value: frontendOrigin
+            }
+            {
+              name: 'APPLICATIONINSIGHTS_CONNECTION_STRING'
+              value: applicationInsights.properties.ConnectionString
             }
           ]
           probes: [

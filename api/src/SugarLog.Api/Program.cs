@@ -16,8 +16,16 @@ using System.Security.Claims;
 using Azure.Core;
 using Azure.Identity;
 using Npgsql;
+using SugarLog.Api.Observability;
+using Azure.Monitor.OpenTelemetry.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
+
+if (!string.IsNullOrWhiteSpace(
+        builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"]))
+{
+    builder.Services.AddOpenTelemetry().UseAzureMonitor();
+}
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -139,6 +147,7 @@ app.UseCors("WebApp");
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 

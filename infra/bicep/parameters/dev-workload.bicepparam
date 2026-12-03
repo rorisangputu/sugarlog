@@ -17,3 +17,7 @@ param postgresqlEntraAdminPrincipalName = readEnvironmentVariable('SUGARLOG_PG_E
 
 param apiContainerImage = readEnvironmentVariable('SUGARLOG_API_IMAGE')
 param postgresqlAdministratorPassword = readEnvironmentVariable('SUGARLOG_PG_ADMIN_PASSWORD')
+
+param apiHealthUrl = 'https://ca-sugarlog-api-dev.lemonstone-edcbdf50.southafricanorth.azurecontainerapps.io/health'
+param availabilityTestEnabled = false
+param alertEmail = readEnvironmentVariable('SUGARLOG_ALERT_EMAIL')

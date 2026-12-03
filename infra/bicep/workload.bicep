@@ -40,6 +40,14 @@ param entraInstance string
 param postgresqlEntraAdminObjectId string
 param postgresqlEntraAdminPrincipalName string
 
+param apiHealthUrl string
+param availabilityTestEnabled bool = false
+
+@secure()
+param alertEmail string
+
+param availabilityAlertEnabled bool = false
+
 // ACR names must be globally unique and use only lowercase letters and numbers.
 // This deterministic name is based on this subscription and environment.
 var containerRegistryName = 'acrsugarlog${uniqueString(subscription().id, environment)}'
@@ -91,6 +99,7 @@ module apiContainerApp './modules/api-container-app.bicep' = {
     keyVaultName: keyVault.outputs.keyVaultName
     postgresqlServerFqdn: postgresql.outputs.serverFqdn
     postgresqlDatabaseName: postgresql.outputs.databaseName
+    applicationInsightsName: monitoring.outputs.applicationInsightsName
   }
 }
 
@@ -126,6 +135,10 @@ module monitoring './modules/monitoring.bicep' = {
   params: {
     environment: environment
     location: location
+    apiHealthUrl: apiHealthUrl
+    alertEmail: alertEmail
+    availabilityAlertEnabled: availabilityAlertEnabled
+    availabilityTestEnabled: availabilityTestEnabled
   }
 }
 
